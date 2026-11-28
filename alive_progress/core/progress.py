@@ -158,14 +158,18 @@ def __alive_bar(config, total=None, *, calibrate=None,
             run.elapsed = time.perf_counter() - run.init
             run.rate = gen_rate.send((processed(), run.elapsed))
 
-    def alive_repr(out, spinner=None, spinner_suffix=None):
+    def alive_repr(out, spinner=None, spinner_suffix=None, receipt=False):
         main_update_hook()
 
         fragments = (run.title, bar_repr(run.percent), bar_suffix, spinner, spinner_suffix,
                      monitor(), elapsed(), stats(), *run.text)
 
-        run.last_len = print_cells(fragments, out.cols(), out, run.last_len)
-        out.write(run.suffix)
+        # In receipt mode the render is fully local: it shares nothing with the
+        # background renderer thread, which keeps using run.suffix/run.last_len.
+        last_len = print_cells(fragments, out.cols(), out, 0 if receipt else run.last_len)
+        if not receipt:
+            run.last_len = last_len
+        out.write('' if receipt else run.suffix)
         out.flush()
 
     def set_text(text=None):
@@ -341,9 +345,8 @@ def __alive_bar(config, total=None, *, calibrate=None,
 
     def get_receipt():
         buffer = io.StringIO()
-        tbuf = terminal.get_term(buffer, True, 1000)  # large enough to not truncate.
-        run.last_len = 0  # prevents the inclusion of the clear end line escape sequence.
-        alive_repr(tbuf)
+        tbuf = terminal.get_term(buffer, False, 1000)  # plain text, large enough to not truncate.
+        alive_repr(tbuf, receipt=True)  # local render: leaves run.suffix/run.last_len untouched.
         return buffer.getvalue().strip()
 
     bar_handle = __AliveBarHandle(pause_monitoring, set_title, set_text,
