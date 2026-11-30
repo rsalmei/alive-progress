@@ -2,6 +2,7 @@ import sys
 
 import pytest
 
+from alive_progress import alive_bar
 from alive_progress.core.progress import __alive_bar, __AliveBarIteratorAdapter
 from alive_progress.core.configuration import config_handler
 
@@ -75,3 +76,34 @@ def test_progress_it(enrich_print, total, scale, capsys):
 
     alive_it_case(n if total else None)
     assert capsys.readouterr().out.strip() == DATA[enrich_print, total, False, scale]
+
+
+def test_pause_is_noop_after_bar_ends(capsys):
+    with alive_bar(2, file=sys.stdout) as bar:
+        bar()
+        bar()
+
+    ran = False
+    with bar.pause():  # pause after the bar has finished must not raise.
+        ran = True
+    assert ran
+    capsys.readouterr()  # discard the bar output.
+
+
+def test_pause_is_noop_when_nested(capsys):
+    with alive_bar(4, file=sys.stdout) as bar:
+        bar()
+        with bar.pause():
+            with bar.pause():  # pausing again while already paused must not raise.
+                pass
+        bar()
+        assert bar.current == 2
+    capsys.readouterr()  # discard the bar output.
+
+
+def test_pause_call_after_bar_ends_stays_harmless(capsys):
+    with alive_bar(1, file=sys.stdout) as bar:
+        bar()
+
+    bar.pause()  # calling it without a `with` must keep working as a plain no-op.
+    capsys.readouterr()  # discard the bar output.

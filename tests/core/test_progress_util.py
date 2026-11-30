@@ -64,7 +64,8 @@ def test_gated_properties():
 
     instance._handle = False
     assert instance.always() == 'ok'
-    assert instance.readonly() is None  # is None when handle is False.
+    with instance.readonly():  # a no-op context manager when handle is False.
+        pass
 
     m.reset_mock()
     instance.assignable()

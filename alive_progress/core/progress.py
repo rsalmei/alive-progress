@@ -417,7 +417,7 @@ class _GatedFunction(_ReadOnlyProperty):  # pragma: no cover
     def __get__(self, obj, objtype=None):
         if obj._handle:
             return getattr(obj, self.prop)
-        return _noop
+        return _noop_cm  # a context manager, since `pause` is used within a `with`.
 
 
 class _Function(_ReadOnlyProperty):  # pragma: no cover
@@ -460,6 +460,11 @@ class __AliveBarHandle:
 
 def _noop(*_args, **_kwargs):  # pragma: no cover
     pass
+
+
+@contextmanager
+def _noop_cm(*_args, **_kwargs):  # a no-op context manager, for gated functions.
+    yield
 
 
 def _create_bars(config):
