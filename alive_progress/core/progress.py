@@ -376,6 +376,7 @@ def __alive_bar(config, total=None, *, calibrate=None,
             alive_repr(term)
             term.write('\n')
         else:
+            main_update_hook()
             term.clear_line()
         main_update_hook = _noop  # freeze the final elapsed, rate and eta values.
         term.flush()

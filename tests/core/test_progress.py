@@ -75,3 +75,22 @@ def test_progress_it(enrich_print, total, scale, capsys):
 
     alive_it_case(n if total else None)
     assert capsys.readouterr().out.strip() == DATA[enrich_print, total, False, scale]
+
+
+@pytest.mark.parametrize('receipt', [True, False])
+@pytest.mark.parametrize('disable', [True, False])
+def test_final_elapsed_without_rendering(receipt, disable, monkeypatch, capsys):
+    now = [100.0]
+    monkeypatch.setattr('alive_progress.core.progress.time.perf_counter', lambda: now[0])
+    config = config_handler(receipt=receipt, disable=disable, force_tty=False,
+                            file=sys.stdout)
+
+    with __alive_bar(config, 2) as bar:
+        now[0] += 7.25
+        bar(2)
+
+    assert bar.elapsed == 7.25
+    now[0] += 10
+    assert bar.elapsed == 7.25
+    if not receipt or disable:
+        assert capsys.readouterr().out == ''
