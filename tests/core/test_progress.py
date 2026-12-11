@@ -1,7 +1,9 @@
+from io import StringIO
 import sys
 
 import pytest
 
+from alive_progress import alive_bar
 from alive_progress.core.progress import __alive_bar, __AliveBarIteratorAdapter
 from alive_progress.core.configuration import config_handler
 
@@ -75,3 +77,20 @@ def test_progress_it(enrich_print, total, scale, capsys):
 
     alive_it_case(n if total else None)
     assert capsys.readouterr().out.strip() == DATA[enrich_print, total, False, scale]
+
+
+def test_receipt_while_paused_uses_frozen_elapsed_and_rate(monkeypatch):
+    now = 100.
+    monkeypatch.setattr('alive_progress.core.progress.time.perf_counter', lambda: now)
+    with alive_bar(10, file=StringIO(), force_tty=False) as bar:
+        now = 102.
+        bar(2)
+        with bar.pause():
+            frozen_receipt = bar.receipt()
+            assert bar.elapsed == 2.
+            now = 112.
+            assert bar.receipt() == frozen_receipt
+            assert bar.elapsed == 2.
+        now = 114.
+        bar.receipt()
+        assert bar.elapsed == 4.
