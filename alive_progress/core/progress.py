@@ -158,8 +158,9 @@ def __alive_bar(config, total=None, *, calibrate=None,
             run.elapsed = time.perf_counter() - run.init
             run.rate = gen_rate.send((processed(), run.elapsed))
 
-    def alive_repr(out, spinner=None, spinner_suffix=None):
-        main_update_hook()
+    def alive_repr(out, spinner=None, spinner_suffix=None, *, update=True):
+        if update:
+            main_update_hook()
 
         fragments = (run.title, bar_repr(run.percent), bar_suffix, spinner, spinner_suffix,
                      monitor(), elapsed(), stats(), *run.text)
@@ -343,7 +344,7 @@ def __alive_bar(config, total=None, *, calibrate=None,
         buffer = io.StringIO()
         tbuf = terminal.get_term(buffer, True, 1000)  # large enough to not truncate.
         run.last_len = 0  # prevents the inclusion of the clear end line escape sequence.
-        alive_repr(tbuf)
+        alive_repr(tbuf, update=event_renderer.is_set())
         return buffer.getvalue().strip()
 
     bar_handle = __AliveBarHandle(pause_monitoring, set_title, set_text,
