@@ -79,18 +79,22 @@ def test_progress_it(enrich_print, total, scale, capsys):
     assert capsys.readouterr().out.strip() == DATA[enrich_print, total, False, scale]
 
 
-def test_receipt_while_paused_uses_frozen_elapsed_and_rate(monkeypatch):
+def test_receipt_while_paused_freezes_stats(monkeypatch):
     now = 100.
     monkeypatch.setattr('alive_progress.core.progress.time.perf_counter', lambda: now)
-    with alive_bar(10, file=StringIO(), force_tty=False) as bar:
-        now = 102.
-        bar(2)
+    with alive_bar(100, file=StringIO(), force_tty=False) as bar:
+        now = 101.
+        bar(10)
+        bar.receipt()
+        now = 111.
+        bar(1)
+        bar.receipt()
         with bar.pause():
             frozen_receipt = bar.receipt()
-            assert bar.elapsed == 2.
-            now = 112.
+            assert bar.elapsed == 11.
+            now = 122.
             assert bar.receipt() == frozen_receipt
-            assert bar.elapsed == 2.
-        now = 114.
+            assert bar.elapsed == 11.
+        now = 124.
         bar.receipt()
-        assert bar.elapsed == 4.
+        assert bar.elapsed == 13.
