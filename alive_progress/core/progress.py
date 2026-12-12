@@ -158,11 +158,12 @@ def __alive_bar(config, total=None, *, calibrate=None,
             run.elapsed = time.perf_counter() - run.init
             run.rate = gen_rate.send((processed(), run.elapsed))
 
-    def alive_repr(out, spinner=None, spinner_suffix=None):
-        main_update_hook()
+    def alive_repr(out, spinner=None, spinner_suffix=None, *, update=True):
+        if update:
+            main_update_hook()
 
         fragments = (run.title, bar_repr(run.percent), bar_suffix, spinner, spinner_suffix,
-                     monitor(), elapsed(), stats(), *run.text)
+                     monitor(), elapsed(), stats(update=update), *run.text)
 
         run.last_len = print_cells(fragments, out.cols(), out, run.last_len)
         out.write(run.suffix)
@@ -289,21 +290,22 @@ def __alive_bar(config, total=None, *, calibrate=None,
     def elapsed_end(f):
         return f.format(elapsed=time_display(run.elapsed, END))
 
-    def stats_end(f):
+    def stats_end(f, *, update):
         run.rate_text = rate_text(2)
         return f.format(rate=run.rate_text, unit=unit)
 
     if total or config.manual:  # we can track progress and therefore eta.
-        def stats_run(f):
+        def stats_run(f, *, update):
             run.rate_text = rate_text(1)  # although repeated below,
-            run.eta_text = eta_text(gen_eta.send((current(), run.rate)))
+            if update:
+                run.eta_text = eta_text(gen_eta.send((current(), run.rate)))
             return f.format(rate=run.rate_text, unit=unit, eta=run.eta_text)
 
         gen_eta = gen_simple_exponential_smoothing(.5, fn_simple_eta(logic_total))
         gen_eta.send(None)
         stats_default = '({eta}, {rate})'
     else:  # unknown progress.
-        def stats_run(f):
+        def stats_run(f, *, update):
             run.rate_text = rate_text(1)  # it won't be calculated if not needed.
             return f.format(rate=run.rate_text, eta='?')
 
@@ -343,7 +345,7 @@ def __alive_bar(config, total=None, *, calibrate=None,
         buffer = io.StringIO()
         tbuf = terminal.get_term(buffer, True, 1000)  # large enough to not truncate.
         run.last_len = 0  # prevents the inclusion of the clear end line escape sequence.
-        alive_repr(tbuf)
+        alive_repr(tbuf, update=event_renderer.is_set())
         return buffer.getvalue().strip()
 
     bar_handle = __AliveBarHandle(pause_monitoring, set_title, set_text,
@@ -394,8 +396,8 @@ class _Widget:  # pragma: no cover
         if self.f:
             self.f += ' '  # space separator for print_cells.
 
-    def __call__(self):
-        return self.func(self.f)
+    def __call__(self, **kwargs):
+        return self.func(self.f, **kwargs)
 
 
 class _ReadOnlyProperty:  # pragma: no cover
