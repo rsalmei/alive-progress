@@ -75,3 +75,21 @@ def test_progress_it(enrich_print, total, scale, capsys):
 
     alive_it_case(n if total else None)
     assert capsys.readouterr().out.strip() == DATA[enrich_print, total, False, scale]
+
+
+def test_alive_it_finalize_called_even_when_falsy():
+    """alive_it must invoke a finalize callable whose __bool__ returns False (gh-331)."""
+    import sys
+    from alive_progress.core.configuration import config_handler
+
+    class FalsyFinalizer:
+        called = False
+        def __bool__(self):
+            return False
+        def __call__(self, bar):
+            FalsyFinalizer.called = True
+
+    config = config_handler(length=3, bar='classic', force_tty=False, file=sys.stdout)
+    ff = FalsyFinalizer()
+    list(__AliveBarIteratorAdapter(range(3), ff, __alive_bar(config, 3, _testing=True)))
+    assert ff.called, "finalize must be called even when bool(finalize) is False"
