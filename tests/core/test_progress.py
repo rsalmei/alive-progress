@@ -2,7 +2,7 @@ import sys
 
 import pytest
 
-from alive_progress.core.progress import __alive_bar, __AliveBarIteratorAdapter
+from alive_progress.core.progress import __alive_bar, __AliveBarIteratorAdapter, alive_it
 from alive_progress.core.configuration import config_handler
 
 DATA = {
@@ -24,6 +24,12 @@ DATA = {
     (False, False, True, True): 'half\n[===] 100% in 1.2s (9.88k%U/s)',
     (False, False, True, False): 'half\n[===] 100% in 1.2s (9876.54%U/s)',
 }
+
+
+def test_unsized_repeat():
+    from itertools import islice, repeat
+
+    assert list(islice(alive_it(repeat('x'), disable=True), 2)) == ['x', 'x']
 
 
 @pytest.fixture(params=[True, False])
