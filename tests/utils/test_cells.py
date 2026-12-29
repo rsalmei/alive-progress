@@ -2,8 +2,12 @@ import sys
 
 import pytest
 
-from alive_progress.utils.cells import to_cells, print_cells
+from alive_progress.utils.cells import mark_graphemes, to_cells, print_cells
 from alive_progress.utils.terminal import get_term
+
+
+def test_mark_graphemes_from_iterator():
+    assert mark_graphemes(iter('a界b')) == ('a', '界', None, 'b')
 
 
 @pytest.mark.parametrize('text, expected', [

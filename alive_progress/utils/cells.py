@@ -168,7 +168,12 @@ def split_graphemes(text):
 
 
 def mark_graphemes(gs):
-    return sum(((g, *((None,) if is_wide(g) else ())) for g in gs), ())
+    cells = []
+    for g in gs:
+        cells.append(g)
+        if is_wide(g):
+            cells.append(None)
+    return tuple(cells)
 
 
 def strip_marks(chars):
